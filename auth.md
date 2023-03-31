@@ -1,0 +1,81 @@
+## Example PUT / GET with auth
+
+
+```JavaScript
+const http = require('http');
+const fs = require('fs');
+const url = require('url');
+const path = require('path');
+
+const port = 3000;
+
+const isValidNostr = (nostr) => {
+  return /^[0-9a-f]{32}$/.test(nostr);
+};
+
+const server = http.createServer((req, res) => {
+  const { method, url: reqUrl, headers } = req;
+  const { pathname } = url.parse(reqUrl);
+  const targetDir = path.dirname(pathname);
+
+  if (method === 'PUT') {
+    const nostr = headers.nostr;
+
+    // Check for the "nostr" header and validate its format
+    if (!nostr || !isValidNostr(nostr)) {
+      res.statusCode = 401;
+      res.end('Unauthorized: "nostr" header must be a 32 character lowercase hex string');
+      return;
+    }
+
+    // Check if the target directory matches the "nostr" header
+    if (!targetDir.endsWith(nostr)) {
+      res.statusCode = 403;
+      res.end('Forbidden: Target directory must match the "nostr" header');
+      return;
+    }
+
+    // Ensure target directory exists
+    fs.mkdir(`.${targetDir}`, { recursive: true }, (err) => {
+      if (err) {
+        console.error(err);
+        res.statusCode = 500;
+        res.end('Error creating directory');
+        return;
+      }
+
+      // Save the file
+      const writeStream = fs.createWriteStream(`.${pathname}`);
+      req.pipe(writeStream);
+      writeStream.on('finish', () => {
+        res.statusCode = 201;
+        res.end('File created');
+      });
+      writeStream.on('error', (err) => {
+        console.error(err);
+        res.statusCode = 500;
+        res.end('Error writing file');
+      });
+    });
+  } else if (method === 'GET') {
+    // Read the file
+    fs.readFile(`.${pathname}`, (err, data) => {
+      if (err) {
+        console.error(err);
+        res.statusCode = 404;
+        res.end('File not found');
+      } else {
+        res.statusCode = 200;
+        res.end(data);
+      }
+    });
+  } else {
+    res.statusCode = 405;
+    res.end('Method not allowed');
+  }
+});
+
+server.listen(port, () => {
+  console.log(`Server running at http://localhost:${port}`);
+});
+```
