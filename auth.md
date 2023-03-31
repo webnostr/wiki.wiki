@@ -14,6 +14,11 @@ const isValidNostr = (nostr) => {
   return /^[0-9a-f]{32}$/.test(nostr);
 };
 
+const isValidTargetDir = (targetDir, nostr) => {
+  const targetSegments = targetDir.split('/').filter(segment => segment !== '');
+  return targetSegments.length === 1 && targetSegments[0] === nostr;
+};
+
 const server = http.createServer((req, res) => {
   const { method, url: reqUrl, headers } = req;
   const { pathname } = url.parse(reqUrl);
@@ -29,10 +34,10 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    // Check if the target directory matches the "nostr" header
-    if (!targetDir.endsWith(nostr)) {
+    // Check if the target directory is valid
+    if (!isValidTargetDir(targetDir, nostr)) {
       res.statusCode = 403;
-      res.end('Forbidden: Target directory must match the "nostr" header');
+      res.end('Forbidden: Target directory structure is invalid');
       return;
     }
 
@@ -83,4 +88,5 @@ const server = http.createServer((req, res) => {
 server.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
 });
+
 ```
