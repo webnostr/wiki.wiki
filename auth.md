@@ -8,6 +8,7 @@ const url = require('url');
 const path = require('path');
 
 const port = 3000;
+const rootDir = 'data';
 
 const isValidNostr = (nostr) => {
   return /^[0-9a-f]{32}$/.test(nostr);
@@ -35,8 +36,10 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    const targetPath = path.join('.', rootDir, pathname);
+
     // Ensure target directory exists
-    fs.mkdir(`.${targetDir}`, { recursive: true }, (err) => {
+    fs.mkdir(path.dirname(targetPath), { recursive: true }, (err) => {
       if (err) {
         console.error(err);
         res.statusCode = 500;
@@ -45,7 +48,7 @@ const server = http.createServer((req, res) => {
       }
 
       // Save the file
-      const writeStream = fs.createWriteStream(`.${pathname}`);
+      const writeStream = fs.createWriteStream(targetPath);
       req.pipe(writeStream);
       writeStream.on('finish', () => {
         res.statusCode = 201;
@@ -58,8 +61,10 @@ const server = http.createServer((req, res) => {
       });
     });
   } else if (method === 'GET') {
+    const targetPath = path.join('.', rootDir, pathname);
+
     // Read the file
-    fs.readFile(`.${pathname}`, (err, data) => {
+    fs.readFile(targetPath, (err, data) => {
       if (err) {
         console.error(err);
         res.statusCode = 404;
