@@ -7,7 +7,7 @@ const fs = require('fs');
 const url = require('url');
 const path = require('path');
 
-const port = 3000;
+const port = 3008;
 const rootDir = 'data';
 
 const isValidNostr = (nostr) => {
@@ -17,6 +17,17 @@ const isValidNostr = (nostr) => {
 const isValidTargetDir = (targetDir, nostr) => {
   const targetSegments = targetDir.split('/').filter(segment => segment !== '');
   return targetSegments.length === 1 && targetSegments[0] === nostr;
+};
+
+const getContentType = (ext) => {
+  switch (ext) {
+    case '.txt':
+      return 'text/plain';
+    case '.json':
+      return 'application/json';
+    default:
+      return 'application/octet-stream';
+  }
 };
 
 const server = http.createServer((req, res) => {
@@ -75,6 +86,8 @@ const server = http.createServer((req, res) => {
         res.statusCode = 404;
         res.end('File not found');
       } else {
+        const contentType = getContentType(path.extname(targetPath));
+        res.setHeader('Content-Type', contentType);
         res.statusCode = 200;
         res.end(data);
       }
